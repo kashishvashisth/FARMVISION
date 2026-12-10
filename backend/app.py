@@ -10,7 +10,7 @@ import json
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
-app.secret_key = "your_secret_key_123"
+app.secret_key = os.environ.get("SECRET_KEY", "local-development-only-change-me")
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
@@ -366,7 +366,7 @@ def predict():
 if __name__ == "__main__":
 
     app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=True
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", 5000)),
+        debug=False
     )

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Register - FarmVision</title>
+<style>
+body { text-align:center; font-family:Roboto;background:#2a9d8f;color:white;padding-top:60px; }
+form { background:#fff3; backdrop-filter:blur(10px); padding:30px; border-radius:14px; width:320px; margin:auto; }
+input,button { width:90%; padding:10px;margin-top:12px;border:none;border-radius:10px; }
+button { background:#e76f51;color:white;font-weight:600;cursor:pointer; }
+a { color:#ffdd57; }
+</style>
+</head>
+<body>
+
+<h1 style="color:#ffdd57;">🌱 Create FarmVision Account</h1>
+
+<form method="POST">
+    {% if error %}<p style="color:yellow">{{ error }}</p>{% endif %}
+    <input type="text" name="username" placeholder="Create Username" required>
+    <input type="password" name="password" placeholder="Create Password" required>
+    <button type="submit">Register</button>
+</form>
+
+<p>Already have an account? <a href="/login">Login here</a></p>
+
+</body>
+</html>

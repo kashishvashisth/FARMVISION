@@ -67,22 +67,41 @@ model.load_weights(
 print("Crop yield model loaded successfully!")
 
 # ---------------- AUTH FUNCTIONS ----------------
-def register_user(username, password):
+def load_users():
+    if not os.path.exists(user_db):
+        pd.DataFrame(
+            columns=["username", "password", "recovery_pin"]
+        ).to_csv(user_db, index=False)
+
     users = pd.read_csv(user_db)
+
+    if "recovery_pin" not in users.columns:
+        users["recovery_pin"] = ""
+
+    return users
+
+
+def register_user(username, password, recovery_pin):
+    users = load_users()
 
     if username in users["username"].values:
         return False
 
-    password_hash = generate_password_hash(password)
+    password_hash = generate_password_hash(password, method="pbkdf2:sha256")
+    pin_hash = generate_password_hash(recovery_pin, method="pbkdf2:sha256")
 
-    users.loc[len(users)] = [username, password_hash]
+    users.loc[len(users)] = {
+        "username": username,
+        "password": password_hash,
+        "recovery_pin": pin_hash
+    }
+
     users.to_csv(user_db, index=False)
-
     return True
 
 
 def validate_user(username, password):
-    users = pd.read_csv(user_db)
+    users = load_users()
 
     if username not in users["username"].values:
         return False
@@ -92,6 +111,28 @@ def validate_user(username, password):
     ]["password"].values[0]
 
     return check_password_hash(saved_hash, password)
+
+
+def reset_user_password(username, recovery_pin, new_password):
+    users = load_users()
+
+    matching = users.index[users["username"] == username].tolist()
+
+    if not matching:
+        return False
+
+    saved_pin = users.loc[matching[0], "recovery_pin"]
+
+    if not isinstance(saved_pin, str) or not saved_pin:
+        return False
+
+    if not check_password_hash(saved_pin, recovery_pin):
+        return False
+
+    users.loc[matching[0], "password"] = generate_password_hash(new_password, method="pbkdf2:sha256")
+    users.to_csv(user_db, index=False)
+
+    return True
 
 
 # ---------------- RECOMMENDATIONS ----------------
@@ -245,16 +286,12 @@ def home():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-
     if request.method == "POST":
-
-        username = request.form["username"]
+        username = request.form["username"].strip()
         password = request.form["password"]
 
         if validate_user(username, password):
-
             session["user"] = username
-
             return redirect("/")
 
         return render_template(
@@ -267,13 +304,24 @@ def login():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
-
     if request.method == "POST":
-
-        username = request.form["username"]
+        username = request.form["username"].strip()
         password = request.form["password"]
+        recovery_pin = request.form["recovery_pin"].strip()
 
-        if register_user(username, password):
+        if not recovery_pin.isdigit() or len(recovery_pin) != 6:
+            return render_template(
+                "register.html",
+                error="Recovery PIN must be exactly 6 digits."
+            )
+
+        if len(password) < 6:
+            return render_template(
+                "register.html",
+                error="Password must be at least 6 characters."
+            )
+
+        if register_user(username, password, recovery_pin):
             return redirect("/login")
 
         return render_template(
@@ -284,11 +332,36 @@ def register():
     return render_template("register.html")
 
 
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        username = request.form["username"].strip()
+        recovery_pin = request.form["recovery_pin"].strip()
+        new_password = request.form["new_password"]
+
+        if len(new_password) < 6:
+            return render_template(
+                "forgot_password.html",
+                error="New password must be at least 6 characters."
+            )
+
+        if reset_user_password(username, recovery_pin, new_password):
+            return render_template(
+                "forgot_password.html",
+                success="Password updated successfully. Please login."
+            )
+
+        return render_template(
+            "forgot_password.html",
+            error="Invalid username or Recovery PIN."
+        )
+
+    return render_template("forgot_password.html")
+
+
 @app.route("/logout")
 def logout():
-
     session.pop("user", None)
-
     return redirect("/login")
 
 

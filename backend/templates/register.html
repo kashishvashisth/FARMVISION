@@ -17,7 +17,8 @@ a { color:#ffdd57; }
 <form method="POST">
     {% if error %}<p style="color:yellow">{{ error }}</p>{% endif %}
     <input type="text" name="username" placeholder="Create Username" required>
-    <input type="password" name="password" placeholder="Create Password" required>
+    <input type="password" name="password" placeholder="Create Password (min 6 characters)" minlength="6" required>
+<input type="password" name="recovery_pin" placeholder="6-digit Recovery PIN" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" required>
     <button type="submit">Register</button>
 </form>
 

@@ -187,3 +187,9 @@ environment variable.
 ## 📄 License
 
 This project is released under the [MIT License](LICENSE).
+
+## 🌐 Live Demo
+
+**Try FARMVISION here:** https://farmvision-v265.onrender.com
+
+Explore crop yield prediction, user registration, login and personalized agricultural recommendations.
